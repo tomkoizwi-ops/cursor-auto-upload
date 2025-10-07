@@ -1,0 +1,45 @@
+name: Auto Create GitHub Repositories
+
+on:
+  workflow_dispatch:
+    inputs:
+      github_username:
+        description: 'Your GitHub username'
+        required: true
+        type: string
+      project_names:
+        description: 'Comma-separated list of project names to create'
+        required: true
+        type: string
+
+jobs:
+  create-repositories:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Create GitHub Repositories
+      run: |
+        echo "Creating repositories for projects: ${{ github.event.inputs.project_names }}"
+        
+        # Split project names by comma
+        IFS=',' read -ra PROJECTS <<< "${{ github.event.inputs.project_names }}"
+        
+        for project in "${PROJECTS[@]}"; do
+          project=$(echo "$project" | xargs) # trim whitespace
+          echo "Creating repository: $project"
+          
+          # Create repository using GitHub CLI
+          gh repo create "$project" \
+            --description "$project - Automatically created from Cursor workspace" \
+            --public \
+            --clone=false
+          
+          echo "✅ Repository '$project' created successfully"
+        done
+        
+        echo "🎉 All repositories created!"
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
